@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Digital Design Library | Elements & Principles of Web Design</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+      <style>
+        .paper-texture {
+            background: #fef3c7;
+            background-image: radial-gradient(circle at 20% 30%, rgba(0,0,0,0.03) 1.5px, transparent 1.5px);
+            background-size: 28px 28px;
+        }
+        
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 8px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        
+        /* Advanced 3D Book Flip Styles */
+        .book-container {
+            perspective: 2500px;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        .book-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .book {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 1000px;
+            max-height: 600px;
+            display: flex;
+            background: #1e293b;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+        }
+        
+        /* Book spine */
+        .book-spine {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 20px;
+            height: 100%;
+            background: linear-gradient(to right, rgba(0,0,0,0.5), rgba(0,0,0,0.2), rgba(0,0,0,0.5));
+            transform: translateX(-50%);
+            z-index: 50;
+            box-shadow: inset -3px 0 10px rgba(0,0,0,0.4), inset 3px 0 10px rgba(0,0,0,0.4);
+        }
+        
+        /* Left page (back) */
+        .page-back {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 50%;
+            height: 100%;
+            background: #fef3c7;
+            border-radius: 8px 0 0 8px;
+            overflow: hidden;
+            z-index: 1;
+            box-shadow: inset 5px 0 15px rgba(0,0,0,0.1);
+        }
+        
+        /* Right page (front) */
+        .page-front {
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 50%;
+            height: 100%;
+            background: #fef3c7;
+            border-radius: 0 8px 8px 0;
+            overflow: hidden;
+            z-index: 2;
+            box-shadow: inset -5px 0 15px rgba(0,0,0,0.1);
+            transform-style: preserve-3d;
+            transform-origin: left center;
+        }
+        
+        /* Flipping page (animated) */
+        .page-flip {
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 50%;
+            height: 100%;
+            background: #fef3c7;
+            border-radius: 0 8px 8px 0;
+            overflow: hidden;
+            z-index: 3;
+            transform-style: preserve-3d;
+            transform-origin: left center;
+            box-shadow: inset -5px 0 15px rgba(0,0,0,0.1);
+        }
+        
+        /* Flip animations */
+        @keyframes flipPageForward {
+            0% {
+                transform: rotateY(0deg);
+                z-index: 3;
+            }
+            100% {
+                transform: rotateY(180deg);
+                z-index: 1;
+            }
+        }
+        
+        @keyframes flipPageBackward {
+            0% {
+                transform: rotateY(-180deg);
+                z-index: 1;
+            }
+            100% {
+                transform: rotateY(0deg);
+                z-index: 3;
+            }
+        }
+        
+        .page-flip.flip-forward {
+            animation: flipPageForward 1s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+        }
+        
+        .page-flip.flip-backward {
+            animation: flipPageBackward 1s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+        }
+        
+        /* Page content wrapper */
+        .page-content {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* Shadow effects on pages */
+        .page-shadow-left {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: linear-gradient(to right, rgba(0,0,0,0.12) 0%, transparent 40%);
+            z-index: 10;
+        }
+        
+        .page-shadow-right {
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: linear-gradient(to left, rgba(0,0,0,0.12) 0%, transparent 40%);
+            z-index: 10;
+        }
+        
+        /* Navigation buttons */
+        .flip-nav-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            overflow: hidden;
+        }
+        
+        .flip-nav-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: left 0.6s ease;
+            z-index: 1;
+        }
+        
+        .flip-nav-btn:not(:disabled):hover::before {
+            left: 100%;
+        }
+        
+        .flip-nav-btn:not(:disabled):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(168, 85, 247, 0.3);
+        }
+        
+        .flip-nav-btn:not(:disabled):active {
+            transform: translateY(0px);
+        }
+        
+        .flip-nav-btn span {
+            position: relative;
+            z-index: 2;
+        }
+        
+        /* Improved hover effects */
+        .card-hover {
+            transition: all 0.2s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fadeInUp {
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 font-sans antialiased overflow-x-hidden">
+
+<div id="root" class="min-h-screen"></div>
+
+<script>
+    // ==================== DATA MODELS ====================
+    const chapters = [
+        { id: 0, name: "HTML5", icon: "🌐", color: "#e44d26", pages: 8 },
+        { id: 1, name: "CSS3", icon: "🎨", color: "#264de4", pages: 8 },
+        { id: 2, name: "JavaScript", icon: "⚡", color: "#f0db4f", pages: 8 },
+        { id: 3, name: "Elements of Design", icon: "🎯", color: "#8b5cf6", pages: 8 },
+        { id: 4, name: "Principles of Design", icon: "⚖️", color: "#ec4899", pages: 8 }
+    ];
+
+     const contents = {
+        html: [
+            "📖 HTML (HyperText Markup Language) is the standard markup language for creating web pages. It describes the structure of a web page using semantic elements like &lt;html&gt;, &lt;head&gt;, &lt;title&gt;, and &lt;body&gt;. HTML provides the foundation upon which all web content is built. Every website you visit starts with HTML markup that defines the document structure. Modern HTML5 includes powerful APIs for multimedia, geolocation, and local storage, making it a complete platform for web applications.",
+            "🏗️ Semantic HTML: Elements like &lt;header&gt;, &lt;nav&gt;, &lt;main&gt;, &lt;article&gt;, &lt;section&gt;, &lt;aside&gt;, and &lt;footer&gt; give meaning to your content. Using semantic elements improves accessibility for screen readers, helps search engines understand your content better, and makes your code more maintainable. Semantic HTML is crucial for SEO and user experience. It allows assistive technologies to properly interpret page structure, and it makes your HTML self-documenting. Always prefer semantic elements over generic &lt;div&gt; tags when appropriate.",
+            "🔗 Links and Navigation: The &lt;a&gt; tag creates hyperlinks, the backbone of the web. Use href='url' for the destination, target='_blank' for new tabs, and rel='noopener noreferrer' for security. Links should have descriptive text that explains where they lead. Avoid 'click here' as link text. Navigation menus should be semantic and keyboard accessible. Consider using &lt;nav&gt; elements to wrap navigation menus, making it clear to assistive technologies that this is navigation.",
+            "🖼️ Images and Multimedia: The &lt;img&gt; tag displays images with src (source) and alt (description - critical for accessibility). Always provide meaningful alt text that describes the image content. Use responsive images with srcset for different screen sizes. The &lt;picture&gt; element allows art direction for different devices. Include &lt;figure&gt; and &lt;figcaption&gt; for semantic image grouping. Optimize image formats: use WebP for modern browsers with PNG fallbacks.",
+            "📝 Forms and Input: The &lt;form&gt; element collects user data. Input types include text, email, password, number, date, checkbox, radio, file, and more. Always associate labels with inputs using the 'for' attribute. Use proper input types for better mobile keyboards and built-in validation. Fieldsets group related inputs, and legends provide context. Implement ARIA attributes for complex forms to ensure accessibility.",
+            "📊 Tables and Lists: &lt;table&gt; displays tabular data in rows and columns with proper semantic structure (&lt;thead&gt;, &lt;tbody&gt;, &lt;tfoot&gt;). &lt;ul&gt; creates unordered lists, &lt;ol&gt; creates ordered lists. Use &lt;dl&gt; for definition lists. Tables should have &lt;caption&gt; and proper headers for accessibility. Never use tables for layout - use CSS Grid or Flexbox instead.",
+            "🎨 HTML5 APIs: Canvas provides a drawing surface for graphics and animations. Geolocation API accesses user location (with permission). LocalStorage stores data client-side persistently. IndexedDB provides more powerful client-side database capabilities. Service Workers enable offline functionality. The Fetch API replaces XMLHttpRequest for modern data fetching.",
+            "✅ Best Practices: Use lowercase tags, close all elements properly, add alt text to images, validate HTML with W3C validator, use semantic elements, implement proper heading hierarchy, ensure keyboard navigation, test with screen readers, and keep HTML semantic and separate from styling concerns."
+        ],
+        css: [
+            "🎨 CSS (Cascading Style Sheets) controls the visual presentation of web pages. Selectors target HTML elements, and declarations apply styles. CSS follows the cascade principle where later rules override earlier ones. Specificity determines which rule applies when conflicts exist. Understanding the cascade is essential for writing maintainable CSS. Modern CSS includes custom properties (variables), which enable dynamic theming and reduce repetition.",
+            "📦 The Box Model: Every element has margin (outside), border, padding (inside), and content. Use box-sizing: border-box for easier layouts where padding doesn't increase element size. Understanding the box model is fundamental to layout. Margins collapse between adjacent block elements. Padding creates internal space, while margins create external space. Borders can be styled with colors, widths, and styles.",
+            "🧩 Flexbox: A one-dimensional layout system perfect for navigation, toolbars, and component layouts. display: flex enables flexbox with justify-content (horizontal alignment) and align-items (vertical alignment). flex-direction controls row/column layout. flex-wrap allows wrapping. flex-grow, flex-shrink, and flex-basis control item sizing. Flexbox is responsive and alignment-friendly.",
+            "🔲 CSS Grid: A two-dimensional layout system for complex page layouts. display: grid with grid-template-columns defines columns. grid-template-rows defines rows. grid-gap adds spacing. grid-column and grid-row position items. Named grid areas create semantic layouts. Grid is powerful for full-page layouts while Flexbox excels at component layouts.",
+            "📱 Responsive Design: Media queries adapt styles to screen size. @media (max-width: 768px) targets mobile devices. Mobile-first approach starts with mobile styles, then adds complexity for larger screens. Use relative units (em, rem, %) instead of pixels. Fluid typography scales with viewport. Flexible images use max-width: 100%. Test on real devices, not just browser emulation.",
+            "✨ Animations and Transitions: Transition smoothly animates property changes over time. @keyframes defines animation sequences with from/to or percentages. animation-duration, animation-delay, and animation-timing-function control playback. Use transform and opacity for performance. Avoid animating layout properties. GPU-accelerated properties (transform, opacity) perform better than others.",
+            "🎯 CSS Variables: Define reusable values with --variable-name in :root or specific selectors. Use var(--variable-name) to apply. Variables cascade like normal CSS. Use CSS variables for themes, spacing scales, and color palettes. Variables enable dynamic styling with JavaScript by changing --variable-name values.",
+            "⚡ Performance Tips: Minify CSS for production. Use critical CSS inline in &lt;head&gt;. Avoid !important which breaks cascading. Use shorthand properties (margin vs margin-top). Limit selectors depth. Avoid expensive selectors like :nth-child(). Use CSS Grid and Flexbox instead of floats. Lazy-load stylesheets for unused features."
+        ],
+        js: [
+            "⚡ JavaScript is the programming language of the web, adding interactivity and dynamic behavior. It runs in browsers and servers (Node.js). JavaScript manipulates the DOM, handles events, and communicates with servers. Modern JavaScript (ES6+) includes classes, arrow functions, destructuring, and async/await. Understanding JavaScript fundamentals is essential for web development.",
+            "📦 Variables: let (mutable, block-scoped) and const (immutable, block-scoped) are modern choices. Avoid var (function-scoped, hoisted). Data types: string, number, boolean, null, undefined, object, array, symbol. typeof operator checks types. Truthy/falsy values matter in conditionals. Template literals use backticks for string interpolation.",
+            "🔧 Functions: Function declarations hoist to the top. Function expressions don't hoist. Arrow functions (=>) are concise and don't bind their own 'this'. Default parameters provide fallback values. Rest parameters (...args) collect multiple arguments. Closures capture variables from outer scopes.",
+            "📚 Arrays: map() transforms elements, filter() selects matching elements, reduce() accumulates values, forEach() loops without returning. find() returns first match, some() checks if any match, every() checks if all match. Spread operator (...) expands arrays. Array methods are chainable for powerful data transformations.",
+            "🏗️ Objects: Key-value pairs store related data. Access with dot notation (obj.key) or bracket notation (obj['key']). Destructuring extracts values: const {name, age} = person. Object.keys(), Object.values(), Object.entries() iterate. Spread operator copies objects. Methods are functions attached to objects.",
+            "🌐 DOM Manipulation: document.getElementById() finds by ID, document.querySelector() uses CSS selectors. addEventListener() attaches event handlers. textContent sets text, innerHTML sets HTML. classList adds/removes/toggles classes. createElement() creates elements, appendChild() adds them. Event delegation handles dynamic elements efficiently.",
+            "⏳ Async JavaScript: Callbacks handle async operations (outdated). Promises provide .then() and .catch() chaining. async/await provides cleaner syntax than promises. try/catch handles errors in async functions. Promise.all() waits for multiple promises. Understanding async is crucial for API calls and timers.",
+            "🎯 Modern Features: Template literals use backticks for interpolation. Optional chaining (?.) safely accesses nested properties. Nullish coalescing (??) provides defaults for null/undefined. Modules (import/export) organize code. Destructuring extracts values from objects/arrays. Spread operator (...) expands iterables."
+        ],
+        elements: [
+            "📐 Layout & Grid: Grid systems create structure and alignment using consistent columns and rows. The 12-column grid is industry standard. Consistent spacing (8px, 16px multiples) establishes visual rhythm. Gutters (gaps between columns) provide breathing room. Baseline grids align text vertically. Proper grids create visual harmony and improve readability. Grid systems enable responsive design by adjusting column counts for different screen sizes.",
+            "🎨 Color Theory: The 60-30-10 rule creates balance: 60% dominant color, 30% secondary, 10% accent. Complementary colors (opposite on color wheel) create vibrant contrast. Analogous colors (adjacent on wheel) create harmony. Monochromatic schemes use one color with variations. Saturation and value affect perception. Consider color blindness (8% of males). Use tools like Coolors or Adobe Color for palettes.",
+            "✍️ Typography: Pair serif with sans-serif for contrast. Use hierarchy: H1 largest (48px+), H2 medium (32px), body text 16px+. Line height 1.5-1.6 improves readability. Limit to 2-3 typefaces maximum. Font weight creates emphasis. Letter spacing affects readability. Avoid all-caps for body text. Web-safe fonts or Google Fonts ensure consistency.",
+            "🖼️ Imagery & Visuals: High-quality images build trust and engagement. Use SVG for icons (scalable, small file size). Use WebP for photos (better compression than JPEG/PNG). Optimize images for web (compress without quality loss). Use alt text for accessibility. Image aspect ratios should be consistent. Consider using illustrations for brand personality. Avoid generic stock photos.",
+            "🧭 Navigation & Menus: Keep navigation simple with 3-7 items maximum. Highlight current location with active state. Use clear, descriptive labels. Mobile navigation uses hamburger menus or bottom tabs. Breadcrumbs show page hierarchy. Footer navigation provides secondary links. Sticky navigation keeps menu accessible while scrolling. Test navigation with keyboard only.",
+            "🔘 Interactive Elements: Buttons need clear affordance (look clickable). Minimum touch target: 44x44px for mobile. Hover states provide feedback. Active/pressed states show interaction. Disabled states appear grayed out. Use color + icon + text for clarity. Avoid button-like links. Provide focus states for keyboard navigation. Loading states show progress.",
+            "📝 Forms & Input: Single column layouts perform better than multi-column. Labels above fields reduce cognitive load. Placeholder text is not a substitute for labels. Error messages appear near fields. Success feedback confirms submission. Progress indicators show multi-step forms. Inline validation provides immediate feedback. Mobile forms use appropriate input types for better keyboards.",
+            "💬 Feedback & Micro-interactions: Loading spinners show activity. Success toasts confirm actions. Error messages explain problems. Smooth transitions make interfaces feel responsive. Hover effects provide feedback. Focus indicators help keyboard users. Animations should be subtle (200-500ms). Avoid excessive animations that distract. Provide haptic feedback on mobile when possible."
+        ],
+        principles: [
+            "⚖️ Balance: Distribute visual weight evenly across the page. Symmetrical balance is formal and stable. Asymmetrical balance is dynamic and interesting. Radial balance radiates from a center point. Balance doesn't mean identical - it means equilibrium. Heavy elements (dark colors, large shapes) need counterweight. Imbalance creates tension and can be intentional.",
+            "📊 Hierarchy: Guide the eye to what matters most through visual emphasis. Size creates hierarchy (larger = more important). Color draws attention. Position matters (top-left is primary). Whitespace isolates important elements. Contrast emphasizes differences. Typography weight and size establish hierarchy. Proper hierarchy improves usability and guides user attention.",
+            "🔄 Repetition & Consistency: Repeat colors, fonts, spacing throughout for familiarity. Consistency builds trust and reduces cognitive load. Design systems ensure consistency across products. Repetition creates rhythm and pattern. Patterns are memorable. Avoid repetition that becomes boring. Variation within consistency keeps designs interesting.",
+            "🎯 Emphasis: Create a single focal point per screen. One primary action per view. Use contrast to emphasize. Size, color, and position draw attention. Avoid competing focal points. Emphasis guides user flow. Call-to-action buttons should be prominent. Emphasis helps users understand what to do next.",
+            "📏 Proportion: The golden ratio (1:1.618) creates pleasing proportions. Rule of thirds divides space into 9 sections. Proportional relationships feel harmonious. Extreme proportions create tension. Consistency in proportions creates unity. Aspect ratios affect perception. Proper proportions improve visual appeal.",
+            "💡 Contrast: Difference between elements creates interest and readability. Color contrast improves legibility. Size contrast creates hierarchy. Texture contrast adds depth. Shape contrast creates visual interest. High contrast improves accessibility. 4.5:1 color contrast ratio for text (WCAG AA). Sufficient contrast is essential for readability.",
+            "♿ Accessibility: Design for everyone including people with disabilities. 4.5:1 color contrast minimum for text. Keyboard navigation must work throughout. Screen reader support requires semantic HTML. Alt text describes images. Focus indicators show keyboard position. Sufficient touch targets (44x44px). Avoid color-only communication. Test with real assistive technology.",
+            "📱 Responsive: Mobile-first design starts with mobile, then enhances for larger screens. Flexible grids adapt to screen size. Fluid images scale proportionally. Media queries adjust styles. Touch targets are larger on mobile. Navigation adapts (hamburger menu). Performance matters on mobile. Test on real devices at various sizes."
+        ]
+    };
+    
+    const codeExamples = {
+        html: ["<!DOCTYPE html>\n<html>\n<head><title>My Page</title></head>\n<body>\n  <h1>Hello World!</h1>\n</body>\n</html>","<header><nav><a href='/'>Home</a></nav></header>\n<main><article>Content</article></main>","<a href='https://example.com' target='_blank' rel='noopener'>Visit</a>","<img src='photo.jpg' alt='Description' width='300'>","<form action='/submit'>\n  <input type='text' required>\n  <button>Send</button>\n</form>","<table>\n  <tr><th>Name</th></tr>\n  <tr><td>Alice</td></tr>\n</table>","localStorage.setItem('theme', 'dark');","<meta charset='UTF-8'>"],
+        css: ["h1 { color: blue; }\n.btn { background: #333; }",".box { margin: 20px; padding: 15px; box-sizing: border-box; }",".container { display: flex; justify-content: center; align-items: center; }",".grid { display: grid; grid-template-columns: repeat(3, 1fr); }","@media (max-width: 768px) { .sidebar { display: none; } }",".btn { transition: transform 0.3s; }\n.btn:hover { transform: scale(1.1); }",":root { --primary: #3498db; }\nbutton { background: var(--primary); }","img { max-width: 100%; height: auto; }"],
+        js: ["let name = 'John';\nconst age = 30;","function greet(name) { return `Hello ${name}`; }","const doubled = numbers.map(n => n * 2);","const person = { name: 'Alice', age: 25 };\nconst { name } = person;","document.getElementById('btn').addEventListener('click', fn);","fetch('/api/data').then(res => res.json());","async function getData() {\n  const res = await fetch('/api');\n  return res.json();\n}","try { risky() } catch(e) { console.log(e) }"],
+        elements: ["12-column grid: repeat(12, 1fr) | Gap: 24px","60-30-10: 60% neutral, 30% brand, 10% accent","H1: 48px, H2: 32px, Body: 16px","SVG icons: 24x24px, stroke-width 2px","Nav: 3-7 items max","Button: min 44x44px touch target","Form: single column, labels above","Hover: transform: scale(1.02)"],
+        principles: ["Balance: large image + small text block","Hierarchy: Hero + headline + CTA","Design tokens: --color-primary","Focal point: contrasting color for CTA","Golden ratio: 1:1.618","Contrast: 15:1 ratio for text","Focus: outline: 2px solid blue","Mobile: flex-direction: column"]
+    };
+    
+    const allContents = [contents.html, contents.css, contents.js, contents.elements, contents.principles];
+    const allCodes = [codeExamples.html, codeExamples.css, codeExamples.js, codeExamples.elements, codeExamples.principles];
+    
+    const bookPages = [];
+    for (let c = 0; c < chapters.length; c++) {
+        for (let p = 0; p < chapters[c].pages; p++) {
+            bookPages.push({
+                chapterId: c, 
+                chapterName: chapters[c].name, 
+                chapterIcon: chapters[c].icon, 
+                chapterColor: chapters[c].color,
+                lessonNum: p+1, 
+                totalPages: chapters[c].pages,
+                title: `${chapters[c].name} - Lesson ${p+1}`,
+                content: allContents[c][p % allContents[c].length],
+                code: allCodes[c][p % allCodes[c].length],
+                pageNumber: bookPages.length + 1
+            });
+        }
+    }
+    const TOTAL_PAGES = bookPages.length;
+
+     const quizQuestions = [
+        { id:1, chapterId:0, chapterName:"HTML5", question:"What does HTML stand for?", options:["HyperText Markup Language","High Tech Modern Language","Hyper Transfer Markup Language","Home Tool Markup Language"], correctAnswer:0, explanation:"HTML stands for HyperText Markup Language, the standard markup language for creating web pages." },
+        { id:2, chapterId:0, chapterName:"HTML5", question:"Which HTML element is used for the largest heading?", options:["<heading>","<h6>","<h1>","<head>"], correctAnswer:2, explanation:"The &lt;h1&gt; element defines the largest and most important heading on a page." },
+        { id:3, chapterId:0, chapterName:"HTML5", question:"What attribute provides alternative text for images?", options:["title","src","alt","desc"], correctAnswer:2, explanation:"The 'alt' attribute provides alternative text for images, essential for accessibility." },
+        { id:4, chapterId:1, chapterName:"CSS3", question:"What does CSS stand for?", options:["Creative Style Sheets","Cascading Style Sheets","Computer Style Sheets","Colorful Style Sheets"], correctAnswer:1, explanation:"CSS stands for Cascading Style Sheets, controlling the visual presentation of web pages." },
+        { id:5, chapterId:1, chapterName:"CSS3", question:"Which property changes the background color?", options:["bgcolor","color","background-color","bg-color"], correctAnswer:2, explanation:"The 'background-color' property sets the background color of an element." },
+        { id:6, chapterId:1, chapterName:"CSS3", question:"Which CSS property controls text size?", options:["text-size","font-size","text-style","font-style"], correctAnswer:1, explanation:"The 'font-size' property sets the size of the font for text content." },
+        { id:7, chapterId:2, chapterName:"JavaScript", question:"Which keyword declares a constant variable?", options:["var","let","const","constant"], correctAnswer:2, explanation:"The 'const' keyword declares a constant variable that cannot be reassigned." },
+        { id:8, chapterId:2, chapterName:"JavaScript", question:"Which method selects an element by its ID?", options:["document.querySelector()","document.getElementById()","document.getElement()","document.selectById()"], correctAnswer:1, explanation:"document.getElementById() selects an element by its unique ID attribute." },
+        { id:9, chapterId:2, chapterName:"JavaScript", question:"What does DOM stand for?", options:["Document Object Model","Data Object Model","Document Oriented Model","Digital Object Model"], correctAnswer:0, explanation:"DOM stands for Document Object Model, representing the structure of HTML documents." },
+        { id:10, chapterId:3, chapterName:"Elements of Design", question:"What is the 60-30-10 rule in color theory?", options:["60% accent, 30% secondary, 10% dominant","60% dominant, 30% secondary, 10% accent","60% secondary, 30% dominant, 10% accent","60% dominant, 30% accent, 10% secondary"], correctAnswer:1, explanation:"The 60-30-10 rule suggests 60% dominant color, 30% secondary, and 10% accent." },
+        { id:11, chapterId:3, chapterName:"Elements of Design", question:"What is the minimum touch target size?", options:["24x24px","32x32px","44x44px","48x48px"], correctAnswer:2, explanation:"44x44px is the minimum recommended touch target for comfortable mobile interaction." },
+        { id:12, chapterId:3, chapterName:"Elements of Design", question:"How many typefaces should you limit your design to?", options:["1-2 typefaces","2-3 typefaces","4-5 typefaces","No limit needed"], correctAnswer:1, explanation:"Limiting to 2-3 typefaces maintains visual consistency and readability." },
+        { id:13, chapterId:4, chapterName:"Principles of Design", question:"What is the golden ratio approximately?", options:["1:1.414","1:1.618","1:2.0","1:1.5"], correctAnswer:1, explanation:"The golden ratio (1:1.618) creates naturally pleasing proportions in design." },
+        { id:14, chapterId:4, chapterName:"Principles of Design", question:"What is the minimum contrast ratio for WCAG AA?", options:["3:1","4.5:1","7:1","2:1"], correctAnswer:1, explanation:"WCAG 2.1 AA requires a minimum 4.5:1 contrast ratio for normal text." },
+        { id:15, chapterId:4, chapterName:"Principles of Design", question:"Which principle creates a single focal point per screen?", options:["Balance","Hierarchy","Emphasis","Contrast"], correctAnswer:2, explanation:"Emphasis creates a focal point to guide user attention to the most important element." }
+    ];
+
+    const resourcesData = [
+        { chapterId:0, chapterName:"HTML5", chapterIcon:"🌐", chapterColor:"#e44d26", resources:[
+            {title:"W3Schools HTML Introduction",url:"https://www.w3schools.com/html/html_intro.asp",description:"Complete HTML tutorial with examples and exercises",type:"tutorial"},
+            {title:"Khan Academy - HTML Basics",url:"https://www.khanacademy.org/computing/computer-programming/html-css/intro-to-html/pt/html-basics",description:"Interactive HTML lessons for beginners",type:"course"}
+        ]},
+        { chapterId:1, chapterName:"CSS3", chapterIcon:"🎨", chapterColor:"#264de4", resources:[
+            {title:"W3Schools CSS Introduction",url:"https://www.w3schools.com/css/css_intro.asp",description:"Learn CSS from basics to advanced",type:"tutorial"},
+            {title:"CSS Selectors",url:"https://www.w3schools.com/css/css_selectors.asp",description:"Master CSS selectors for targeting elements",type:"tutorial"},
+            {title:"Codecademy - Learn CSS",url:"https://www.codecademy.com/learn/learn-css",description:"Interactive CSS course with projects",type:"course"}
+        ]},
+        { chapterId:2, chapterName:"JavaScript", chapterIcon:"⚡", chapterColor:"#f0db4f", resources:[
+            {title:"W3Schools JS Introduction",url:"https://www.w3schools.com/js/js_intro.asp",description:"JavaScript basics and fundamentals",type:"tutorial"},
+            {title:"JS Functions",url:"https://www.w3schools.com/js/js_functions.asp",description:"Creating and using functions",type:"reference"}
+        ]},
+        { chapterId:3, chapterName:"Elements of Design", chapterIcon:"🎯", chapterColor:"#8b5cf6", resources:[
+            {title:"Google Material Design",url:"https://material.io/design",description:"Comprehensive design system guidelines",type:"reference"},
+            {title:"Refactoring UI",url:"https://www.refactoringui.com/",description:"Tactics for writing better UI",type:"course"}
+        ]},
+        { chapterId:4, chapterName:"Principles of Design", chapterIcon:"⚖️", chapterColor:"#ec4899", resources:[
+            {title:"Interaction Design Foundation",url:"https://www.interaction-design.org/literature/topics/design-principles",description:"Design principles encyclopedia",type:"reference"},
+            {title:"Laws of UX",url:"https://lawsofux.com/",description:"Psychology and design principles",type:"reference"},
+            {title:"WCAG 2.1 Guidelines",url:"https://www.w3.org/WAI/WCAG21/quickref/",description:"Web accessibility standards",type:"reference"}
+        ]}
+    ];
+    
+    const getTypeColor = (type) => {
+        const colors = { tutorial:"bg-blue-500/20 text-blue-400 border-blue-500/30", reference:"bg-green-500/20 text-green-400 border-green-500/30", course:"bg-purple-500/20 text-purple-400 border-purple-500/30" };
+        return colors[type] || "bg-slate-500/20 text-slate-400 border-slate-500/30";
+    };
+    const getTypeIcon = (type) => ({ tutorial:"📖", reference:"📚", course:"🎓" }[type] || "📄");
+
+    // ==================== APP STATE ====================
+    let currentView = 'library';
+    let currentPageIndex = 0;
+    let flipLock = false;
+    let quizState = { currentIndex: 0, score: 0, selectedAnswer: null, showExplanation: false, isComplete: false };
+
+    function escapeHtml(str) { 
+        return str.replace(/[&<>]/g, function(m){
+            if(m==='&') return '&amp;'; 
+            if(m==='<') return '&lt;'; 
+            if(m==='>') return '&gt;'; 
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    function resetQuizState() { 
+        quizState = { currentIndex: 0, score: 0, selectedAnswer: null, showExplanation: false, isComplete: false }; 
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderLibrary() {
+        return `
+            <div class="min-h-screen bg-slate-950 py-12 px-4 flex items-center justify-center">
+                <div class="max-w-4xl w-full text-center">
+                    <div class="text-8xl mb-4 animate-fadeInUp">📚🎨</div>
+                    <h1 class="text-5xl font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-orange-400 bg-clip-text text-transparent mb-2">Digital  Library</h1>
+                    <p class="text-slate-300 text-lg mt-2 mb-10"></p>
+                    <div class="grid gap-6">
+                        <div class="cursor-pointer card-hover" data-action="toc">
+                            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 hover:border-purple-500/50 hover:scale-105 transition-all">
+                                <div class="text-7xl mb-4">📖</div>
+                                <h2 class="text-2xl font-bold text-white mb-2">Computer Programming Web Design</h2>
+                                <p class="text-slate-400 mb-5">Complete Guide to Visual Design Fundamentals</p>
+                                <div class="flex gap-3 justify-center mb-5 flex-wrap">
+                                    <span class="px-3 py-1 bg-purple-500/20 text-purple-300 rounded-full">${TOTAL_PAGES} Pages</span>
+                                    <span class="px-3 py-1 bg-pink-500/20 text-pink-300 rounded-full">5 Chapters</span>
+                                    <span class="px-3 py-1 bg-blue-500/20 text-blue-300 rounded-full">Design + Code</span>
+                                    <span class="px-3 py-1 bg-green-500/20 text-green-300 rounded-full">3D Flip</span>
+                                </div>
+                                <div class="flex items-center justify-center gap-2 text-slate-400 hover:text-white">📖 Click to Open</div>
+                            </div>
+                        </div>
+                        <div class="cursor-pointer card-hover" data-action="quiz">
+                            <div class="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-2xl p-6 hover:border-amber-400 hover:scale-105 transition-all">
+                                <div class="flex items-center justify-center gap-4">
+                                    <div class="text-5xl">🏆</div>
+                                    <div class="text-left">
+                                        <h2 class="text-xl font-bold text-white mb-1">Test Your Knowledge</h2>
+                                        <p class="text-slate-400 text-sm mb-2">Test your knowledge with 15 questions</p>
+                                        <div class="flex items-center gap-2 text-amber-400"><span>🏆</span><span class="text-sm">Start Quiz →</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="cursor-pointer card-hover" data-action="resources">
+                            <div class="bg-gradient-to-r from-blue-500/10 to-cyan-500/10 border border-blue-500/30 rounded-2xl p-6 hover:border-blue-400 hover:scale-105 transition-all">
+                                <div class="flex items-center justify-center gap-4">
+                                    <div class="text-5xl">🔗</div>
+                                    <div class="text-left">
+                                        <h2 class="text-xl font-bold text-white mb-1">Learning Resources</h2>
+                                        <p class="text-slate-400 text-sm mb-2">Curated tutorials from W3Schools, Khan Academy & more</p>
+                                        <div class="flex items-center gap-2 text-blue-400"><span>🔗</span><span class="text-sm">Browse Resources →</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-5 gap-3 mt-10">
+                        ${chapters.map(c => `<div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center"><div class="text-3xl mb-1">${c.icon}</div><div class="text-xs text-slate-400">${c.name}</div></div>`).join('')}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderTOC() {
+        const descriptions = { 0:"Complete HTML5 tutorial with semantic elements",1:"Master CSS styling, Flexbox, and Grid",2:"Learn JavaScript fundamentals and DOM",3:"Layout, Color, Typography, Imagery, Navigation",4:"Balance, Hierarchy, Repetition, Emphasis, Contrast" };
+        return `
+            <div class="min-h-screen bg-slate-950 py-8 px-4">
+                <div class="max-w-3xl mx-auto">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 mb-6 flex justify-between items-center">
+                        <button class="flex items-center gap-2 text-slate-400 hover:text-white transition-colors" data-action="library">🏠 Library</button>
+                        <h1 class="text-xl font-bold text-white">📑 Table of Contents</h1>
+                        <div class="w-16"></div>
+                    </div>
+                    <div class="space-y-4">
+                        ${chapters.map(ch => `
+                            <div class="cursor-pointer group" data-chapter="${ch.id}">
+                                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 hover:border-purple-500/50 hover:translate-x-2 transition-all duration-300">
+                                    <div class="flex items-center gap-4">
+                                        <div class="w-14 h-14 rounded-xl flex items-center justify-center text-2xl" style="background-color: ${ch.color}20">${ch.icon}</div>
+                                        <div class="flex-1">
+                                            <h3 class="text-lg font-bold text-white group-hover:text-purple-300 transition-colors">${ch.name}</h3>
+                                            <p class="text-slate-500 text-sm">${ch.pages} lessons • ${descriptions[ch.id]}</p>
+                                        </div>
+                                        <div class="text-slate-600 group-hover:text-purple-400">➡️</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderLeftContent(pageData) {
+        if(!pageData) {
+            return `<div class="flex flex-col items-center justify-center h-full text-center"><div class="text-7xl mb-4">📕</div><p class="text-slate-500 font-serif text-lg">Computer Programming<br />of Web Design</p></div>`;
+        }
+        return `
+            <div class="flex items-center gap-2 mb-3 pb-2 border-b border-amber-200">
+                <span class="text-2xl">${pageData.chapterIcon}</span>
+                <span class="text-xs text-amber-600">Lesson ${pageData.lessonNum}</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-3">${escapeHtml(pageData.title)}</h3>
+            <p class="text-slate-600 text-sm leading-relaxed">${escapeHtml(pageData.content)}</p>
+            <div class="absolute bottom-3 left-4 text-xs text-slate-400">${pageData.pageNumber}</div>
+        `;
+    }
+
+    function renderRightContent(pageData) {
+        return `
+            <div class="p-5 h-full overflow-y-auto custom-scroll">
+                <div class="flex items-center gap-2 mb-3 pb-2 border-b" style="border-color: ${pageData.chapterColor}40">
+                    <span class="text-2xl">${pageData.chapterIcon}</span>
+                    <span class="text-xs text-slate-500">Lesson ${pageData.lessonNum}/${pageData.totalPages}</span>
+                </div>
+                <h2 class="text-xl font-bold text-slate-800 mb-3">${escapeHtml(pageData.title)}</h2>
+                <p class="text-slate-700 text-sm leading-relaxed mb-4">${escapeHtml(pageData.content)}</p>
+                <div class="bg-slate-900 text-slate-200 p-4 rounded-xl font-mono text-xs overflow-x-auto">
+                    <pre class="whitespace-pre-wrap">${escapeHtml(pageData.code)}</pre>
+                </div>
+                <div class="mt-3 p-3 bg-purple-50 rounded-lg border-l-4 border-purple-500">
+                    <div class="flex items-center gap-2">
+                        <span class="text-purple-600">💡</span>
+                        <span class="text-xs text-purple-800">${pageData.chapterId < 3 ? 'Try this code in your own editor!' : 'Apply this design principle in your next project!'}</span>
+                    </div>
+                </div>
+                <div class="absolute bottom-3 right-4 text-xs text-slate-400">${pageData.pageNumber}</div>
+            </div>
+        `;
+    }
+
+    function renderReader() {
+        const page = bookPages[currentPageIndex];
+        const prevPage = currentPageIndex > 0 ? bookPages[currentPageIndex - 1] : null;
+        const progress = ((currentPageIndex + 1) / TOTAL_PAGES) * 100;
+        
+        return `
+            <div class="flex flex-col h-screen bg-slate-950">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 mx-4 mt-4 flex justify-between items-center">
+                    <button class="flex items-center gap-2 text-slate-400 hover:text-white transition-colors" data-action="toc">📋 Contents</button>
+                    <div class="text-center"><div class="text-xs text-slate-500">${page.chapterName}</div><div class="text-white font-medium text-sm">Lesson ${page.lessonNum}/${page.totalPages}</div></div>
+                    <button class="flex items-center gap-2 text-slate-400 hover:text-white transition-colors" data-action="library">🏠</button>
+                </div>
+                <div class="flex-1 flex items-center justify-center p-4 overflow-hidden">
+                    <div class="book-container">
+                        <div class="book-wrapper">
+                            <div class="book">
+                                <div class="book-spine"></div>
+                                
+                                <div class="page-back paper-texture">
+                                    <div class="page-content">
+                                        <div class="page-shadow-left"></div>
+                                        <div class="p-5 h-full overflow-y-auto custom-scroll relative">
+                                            ${renderLeftContent(prevPage)}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="page-front paper-texture">
+                                    <div class="page-content">
+                                        <div class="page-shadow-right"></div>
+                                        <div class="p-5 h-full overflow-y-auto custom-scroll relative">
+                                            ${renderRightContent(page)}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="flipPage" class="page-flip paper-texture">
+                                    <div class="page-content">
+                                        <div class="page-shadow-right"></div>
+                                        <div class="p-5 h-full overflow-y-auto custom-scroll relative">
+                                            ${renderRightContent(page)}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 mx-4 mb-4 flex justify-between items-center gap-4">
+                    <button id="prevPageBtn" class="flip-nav-btn flex items-center gap-2 px-4 py-2 rounded-xl transition-all ${currentPageIndex === 0 || flipLock ? 'text-slate-600 cursor-not-allowed opacity-50' : 'text-purple-400 hover:bg-white/10'}">
+                        <span>◀</span>
+                        <span>Previous</span>
+                    </button>
+                    <div class="flex-1 max-w-xs mx-3">
+                        <div class="h-2 bg-slate-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-300" style="width: ${progress}%"></div>
+                        </div>
+                        <div class="text-white text-center text-xs mt-1">${currentPageIndex + 1} / ${TOTAL_PAGES}</div>
+                    </div>
+                    <button id="nextPageBtn" class="flip-nav-btn flex items-center gap-2 px-4 py-2 rounded-xl transition-all ${currentPageIndex === TOTAL_PAGES - 1 || flipLock ? 'text-slate-600 cursor-not-allowed opacity-50' : 'text-purple-400 hover:bg-white/10'}">
+                        <span>Next</span>
+                        <span>▶</span>
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderQuiz() {
+        if (quizState.isComplete) {
+            const percentage = Math.round((quizState.score / quizQuestions.length) * 100);
+            let message, emoji;
+            if (percentage >= 90) { message = "Outstanding! You're a design expert!"; emoji = "🏆"; }
+            else if (percentage >= 70) { message = "Great job! You know your stuff!"; emoji = "🌟"; }
+            else if (percentage >= 50) { message = "Good effort! Keep learning!"; emoji = "📚"; }
+            else { message = "Keep practicing! You'll get there!"; emoji = "💪"; }
+            
+            return `
+                <div class="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+                    <div class="max-w-md w-full">
+                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center">
+                            <div class="text-6xl mb-4">${emoji}</div>
+                            <h2 class="text-2xl font-bold text-white mb-2">Quiz Complete!</h2>
+                            <p class="text-slate-400 mb-6">${message}</p>
+                            <div class="bg-slate-800 rounded-xl p-6 mb-6">
+                                <div class="text-5xl font-bold text-white mb-2">${quizState.score}/${quizQuestions.length}</div>
+                                <div class="text-slate-400">Correct Answers</div>
+                                <div class="mt-4 h-3 bg-slate-700 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full transition-all duration-1000 ${percentage >= 70 ? 'bg-green-500' : percentage >= 50 ? 'bg-amber-500' : 'bg-red-500'}" style="width: ${percentage}%"></div>
+                                </div>
+                                <div class="text-sm text-slate-400 mt-2">${percentage}% Score</div>
+                            </div>
+                            <div class="flex gap-3">
+                                <button id="restartQuizBtn" class="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl transition-colors">🔄 Try Again</button>
+                                <button data-action="library" class="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl transition-colors">🏠 Library</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        const q = quizQuestions[quizState.currentIndex];
+        const progress = ((quizState.currentIndex + 1) / quizQuestions.length) * 100;
+        
+        return `
+            <div class="min-h-screen bg-slate-950 py-6 px-4">
+                <div class="max-w-2xl mx-auto">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 mb-6 flex justify-between items-center">
+                        <button data-action="library" class="flex items-center gap-2 text-slate-400 hover:text-white transition-colors">🏠 Library</button>
+                        <div class="text-center"><div class="text-xs text-slate-500">${q.chapterName}</div><div class="text-white font-medium text-sm">Question ${quizState.currentIndex + 1}/${quizQuestions.length}</div></div>
+                        <div class="text-purple-400 font-bold">${quizState.score} pts</div>
+                    </div>
+                    <div class="mb-4"><div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-300" style="width: ${progress}%"></div></div></div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 mb-6">
+                        <h2 class="text-xl font-bold text-white mb-6">${escapeHtml(q.question)}</h2>
+                        <div class="space-y-3" id="quizOptionsContainer">
+                            ${q.options.map((opt, idx) => {
+                                let isSelected = quizState.selectedAnswer === idx;
+                                let isCorrect = idx === q.correctAnswer;
+                                let showResult = quizState.selectedAnswer !== null;
+                                let bgClass = "bg-slate-800";
+                                let textClass = "text-white";
+                                let borderClass = "border-slate-700";
+                                if (showResult) {
+                                    if (isCorrect) { bgClass = "bg-green-500/20"; textClass = "text-green-400"; borderClass = "border-green-500"; }
+                                    else if (isSelected && !isCorrect) { bgClass = "bg-red-500/20"; textClass = "text-red-400"; borderClass = "border-red-500"; }
+                                }
+                                return `
+                                    <button data-opt-index="${idx}" class="quizOption w-full p-4 rounded-xl text-left transition-all border ${bgClass} ${textClass} ${borderClass} ${!showResult ? 'hover:border-purple-500 hover:bg-slate-700' : ''}">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold ${showResult && isCorrect ? 'bg-green-500 text-white' : showResult && isSelected ? 'bg-red-500 text-white' : 'bg-slate-700 text-slate-300'}">${String.fromCharCode(65 + idx)}</div>
+                                            <span class="flex-1">${escapeHtml(opt)}</span>
+                                            ${showResult && isCorrect ? '<span>✓</span>' : ''}
+                                            ${showResult && isSelected && !isCorrect ? '<span>✗</span>' : ''}
+                                        </div>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                    ${quizState.showExplanation ? `
+                        <div class="mb-6">
+                            <div class="p-4 rounded-xl border ${quizState.selectedAnswer === q.correctAnswer ? 'bg-green-500/10 border-green-500/50' : 'bg-red-500/10 border-red-500/50'}">
+                                <p class="text-sm text-slate-300"><span class="font-bold">${quizState.selectedAnswer === q.correctAnswer ? '✓ Correct! ' : '✗ Incorrect. '}</span>${escapeHtml(q.explanation)}</p>
+                            </div>
+                        </div>
+                        <div class="flex justify-center">
+                            <button id="nextQuizBtn" class="px-8 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-medium transition-colors">${quizState.currentIndex + 1 < quizQuestions.length ? 'Next Question' : 'See Results'}</button>
+                        </div>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+    }
+
+    function renderResources() {
+        return `
+            <div class="min-h-screen bg-slate-950 py-6 px-4">
+                <div class="max-w-4xl mx-auto">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 mb-6 flex justify-between items-center">
+                        <button data-action="library" class="flex items-center gap-2 text-slate-400 hover:text-white transition-colors">🏠 Library</button>
+                        <h1 class="text-xl font-bold text-white">📚 Learning Resources</h1>
+                        <div class="w-16"></div>
+                    </div>
+                    ${resourcesData.map(section => `
+                        <div class="mb-8">
+                            <div class="flex items-center gap-3 mb-4">
+                                <span class="text-3xl">${section.chapterIcon}</span>
+                                <h2 class="text-xl font-bold text-white">${section.chapterName}</h2>
+                                <span class="text-sm text-slate-400">(${section.resources.length} resources)</span>
+                            </div>
+                            <div class="grid gap-3">
+                                ${section.resources.map(r => `
+                                    <a href="${r.url}" target="_blank" rel="noopener noreferrer" class="block bg-slate-900 border border-slate-800 rounded-xl p-4 hover:border-slate-600 transition-all group">
+                                        <div class="flex items-start justify-between gap-4">
+                                            <div class="flex-1">
+                                                <div class="flex items-center gap-2 mb-2">
+                                                    <span class="text-lg">${getTypeIcon(r.type)}</span>
+                                                    <h3 class="font-semibold text-white group-hover:text-purple-400 transition-colors">${escapeHtml(r.title)}</h3>
+                                                </div>
+                                                <p class="text-sm text-slate-400 mb-3">${escapeHtml(r.description)}</p>
+                                                <span class="inline-block px-2 py-1 text-xs rounded-full border ${getTypeColor(r.type)}">${r.type.charAt(0).toUpperCase() + r.type.slice(1)}</span>
+                                            </div>
+                                            <span class="text-slate-500 group-hover:text-purple-400 transition-colors flex-shrink-0 mt-1">🔗</span>
+                                        </div>
+                                    </a>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('')}
+                    <div class="mt-8 p-4 bg-slate-900 border border-slate-800 rounded-xl text-center">
+                        <p class="text-slate-400 text-sm">💡 Click any resource to open it in a new tab. These are curated learning materials from trusted sources.</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // ==================== MAIN RENDER & EVENT HANDLING ====================
+     function render() {
+        const app = document.getElementById('root');
+        if (!app) return;
+        
+        if (currentView === 'library') app.innerHTML = renderLibrary();
+        else if (currentView === 'toc') app.innerHTML = renderTOC();
+        else if (currentView === 'reader') app.innerHTML = renderReader();
+        else if (currentView === 'quiz') app.innerHTML = renderQuiz();
+        else if (currentView === 'resources') app.innerHTML = renderResources();
+        
+        attachEvents();
+    }
+
+    function attachEvents() {
+        // Data-action buttons (navigation)
+        document.querySelectorAll('[data-action]').forEach(el => {
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const action = el.getAttribute('data-action');
+                if (action === 'library') { currentView = 'library'; resetQuizState(); render(); }
+                else if (action === 'toc') { currentView = 'toc'; render(); }
+                else if (action === 'quiz') { currentView = 'quiz'; resetQuizState(); render(); }
+                else if (action === 'resources') { currentView = 'resources'; render(); }
+                else if (action === 'reader') { currentView = 'reader'; render(); }
+            });
+        });
+        
+        // Chapter selection in TOC
+        document.querySelectorAll('[data-chapter]').forEach(el => {
+            el.addEventListener('click', (e) => {
+                const chapterId = parseInt(el.getAttribute('data-chapter'));
+                let startPage = 0;
+                for (let i = 0; i < chapterId; i++) startPage += chapters[i].pages;
+                currentPageIndex = startPage;
+                currentView = 'reader';
+                render();
+            });
+        });
+        
+        // Reader navigation buttons with realistic 3D book flip
+        const prevBtn = document.getElementById('prevPageBtn');
+        const nextBtn = document.getElementById('nextPageBtn');
+        
+        if (prevBtn && !flipLock) {
+            prevBtn.replaceWith(prevBtn.cloneNode(true));
+            const newPrev = document.getElementById('prevPageBtn');
+            if (newPrev) {
+                newPrev.addEventListener('click', () => {
+                    if (currentPageIndex > 0 && !flipLock) {
+                        flipLock = true;
+                        const flipPage = document.getElementById('flipPage');
+                        if (flipPage) {
+                            flipPage.classList.remove('flip-forward');
+                            flipPage.classList.add('flip-backward');
+                        }
+                        setTimeout(() => { 
+                            currentPageIndex--; 
+                            flipLock = false; 
+                            render(); 
+                        }, 1000);
+                    }
+                });
+            }
+        }
+        
+        if (nextBtn && !flipLock) {
+            nextBtn.replaceWith(nextBtn.cloneNode(true));
+            const newNext = document.getElementById('nextPageBtn');
+            if (newNext) {
+                newNext.addEventListener('click', () => {
+                    if (currentPageIndex < TOTAL_PAGES - 1 && !flipLock) {
+                        flipLock = true;
+                        const flipPage = document.getElementById('flipPage');
+                        if (flipPage) {
+                            flipPage.classList.remove('flip-backward');
+                            flipPage.classList.add('flip-forward');
+                        }
+                        setTimeout(() => { 
+                            currentPageIndex++; 
+                            flipLock = false; 
+                            render(); 
+                        }, 1000);
+                    }
+                });
+            }
+        }
+        
+        // Quiz option buttons
+        if (currentView === 'quiz' && !quizState.selectedAnswer && !quizState.isComplete) {
+            document.querySelectorAll('.quizOption').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    if (quizState.selectedAnswer !== null) return;
+                    const idx = parseInt(btn.getAttribute('data-opt-index'));
+                    const q = quizQuestions[quizState.currentIndex];
+                    quizState.selectedAnswer = idx;
+                    quizState.showExplanation = true;
+                    if (idx === q.correctAnswer) quizState.score++;
+                    render();
+                });
+            });
+        }
+        
+        // Next quiz button
+        const nextQuizBtn = document.getElementById('nextQuizBtn');
+        if (nextQuizBtn) {
+            nextQuizBtn.addEventListener('click', () => {
+                if (quizState.currentIndex + 1 < quizQuestions.length) {
+                    quizState.currentIndex++;
+                    quizState.selectedAnswer = null;
+                    quizState.showExplanation = false;
+                    render();
+                } else {
+                    quizState.isComplete = true;
+                    render();
+                }
+            });
+        }
+        
+        // Restart quiz button
+        const restartBtn = document.getElementById('restartQuizBtn');
+        if (restartBtn) {
+            restartBtn.addEventListener('click', () => {
+                resetQuizState();
+                render();
+            });
+        }
+    }
+
+    // Initialize app
+    render();
+</script>
+</body>
+</html>
